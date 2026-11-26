@@ -34,3 +34,16 @@ describe('text helpers', () => {
     expect(probs.some(x => x.includes('S99'))).toBe(true);
   });
 });
+
+describe('PowerPoint footnotes', async () => {
+  const { fitsOnSlide, noteLines } = await import('@/lib/pptx');
+  it('keeps the CVS pitch footnotes on their slides', () => {
+    const s = SAMPLES[0].slides;
+    for (const slide of [s.cover, s.today, s.h1, s.h2, s.solution]) expect(fitsOnSlide(slide.footnotes)).toBe(true);
+  });
+  it('moves footnotes that would overflow', () => {
+    const long = Array.from({ length: 5 }, (_, i) => ({ n: i + 1, text: 'x'.repeat(500) }));
+    expect(noteLines(long)).toBeGreaterThan(8);
+    expect(fitsOnSlide(long)).toBe(false);
+  });
+});

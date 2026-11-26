@@ -53,13 +53,57 @@ function frame(pptx: PptxGenJS, n: number, kicker: string, headline: string | nu
   return s;
 }
 
-function footnotes(s: PptxGenJS.Slide, notes: Footnote[]) {
+// Footnotes sit in a band at the foot of the slide, under the body (which ends by FOOT_TOP).
+// PowerPoint does not shrink text to fit until someone edits it, so the space is estimated: about
+// 175 characters per line at 8 pt across the band, 0.155" per line. When a slide's notes need more
+// than the band, they move to a Notes slide before Sources and the slide says where they went.
+const FOOT_TOP = 6.02;
+const FOOT_BOTTOM = 7.3;
+const FOOT_W = CW - 0.6;
+const LINE_IN = 0.155;
+export const noteLines = (notes: Footnote[], charsPerLine = 175) =>
+  notes.reduce((t, f) => t + Math.max(1, Math.ceil(`${f.n}. ${f.text}`.length / charsPerLine)), 0);
+export const fitsOnSlide = (notes: Footnote[]) => noteLines(notes) * LINE_IN + 0.12 <= FOOT_BOTTOM - FOOT_TOP;
+
+interface Moved { slide: number; title: string; notes: Footnote[] }
+
+function footnotes(s: PptxGenJS.Slide, notes: Footnote[], slideNo: number, title: string, moved: Moved[]) {
   if (!notes.length) return;
-  const y = 7.4 - 0.18 * Math.min(notes.length, 6) - 0.32;
-  s.addShape('line', { x: X, y, w: CW - 0.6, h: 0, line: { color: RULE, width: 0.75 } });
+  if (!fitsOnSlide(notes)) {
+    moved.push({ slide: slideNo, title, notes });
+    const y = FOOT_BOTTOM - 0.3;
+    s.addShape('line', { x: X, y, w: FOOT_W, h: 0, line: { color: RULE, width: 0.75 } });
+    s.addText('Footnotes for this slide are on the Notes slide at the end, before Sources.', { x: X, y: y + 0.05, w: FOOT_W, h: 0.24, fontFace: SANS, fontSize: 8, italic: true, color: MUTED, margin: 0 });
+    return;
+  }
+  const y = FOOT_BOTTOM - noteLines(notes) * LINE_IN - 0.08;
+  s.addShape('line', { x: X, y, w: FOOT_W, h: 0, line: { color: RULE, width: 0.75 } });
   s.addText(notes.map((f, i) => ({ text: `${f.n}. ${f.text}`, options: { breakLine: i < notes.length - 1 } })), {
-    x: X, y: y + 0.05, w: CW - 0.6, h: 7.35 - y - 0.05, fontFace: SANS, fontSize: 8, color: MUTED, valign: 'top', margin: 0, fit: 'shrink', paraSpaceAfter: 1,
+    x: X, y: y + 0.05, w: FOOT_W, h: FOOT_BOTTOM - y - 0.02, fontFace: SANS, fontSize: 8, color: MUTED, valign: 'top', margin: 0, lineSpacingMultiple: 0.95,
   });
+}
+
+/** The Notes slide(s): every footnote that didn't fit on its own slide, grouped by slide. */
+function notesSlides(pptx: PptxGenJS, moved: Moved[], firstNo: number): number {
+  if (!moved.length) return 0;
+  // Pack groups into pages of about 30 lines at 9.5 pt (≈200 characters a line across the slide).
+  const pages: Moved[][] = [[]];
+  let used = 0;
+  for (const m of moved) {
+    const need = noteLines(m.notes, 200) + 1.6;
+    if (used + need > 30 && pages[pages.length - 1].length) { pages.push([]); used = 0; }
+    pages[pages.length - 1].push(m);
+    used += need;
+  }
+  pages.forEach((page, i) => {
+    const s = frame(pptx, firstNo + i, 'Notes', pages.length > 1 ? `Footnotes, continued (${i + 1} of ${pages.length})` : 'Footnotes that didn’t fit on their slides', 'The full footnotes for slides where they would not fit. Every number on those slides is traced here.');
+    const runs: Run[] = page.flatMap((m, gi) => [
+      { text: `Slide ${m.slide} · ${m.title}`, options: { bold: true, color: INK, fontSize: 10.5, breakLine: true, paraSpaceBefore: gi ? 8 : 0 } },
+      ...m.notes.map((f, k) => ({ text: `${f.n}. ${f.text}`, options: { color: INK2, breakLine: gi < page.length - 1 || k < m.notes.length - 1 } } as Run)),
+    ]);
+    s.addText(runs, { x: X, y: 1.95, w: CW, h: 5.2, fontFace: SANS, fontSize: 9.5, valign: 'top', margin: 0, paraSpaceAfter: 3 });
+  });
+  return pages.length;
 }
 
 function points(ps: { lead: string; text: string }[], size: number): Run[] {
@@ -76,6 +120,7 @@ export async function buildPptx(p: Pitch): Promise<Blob> {
   pptx.company = p.seller.name;
   pptx.title = `${p.seller.name} × ${p.target.name} · ${p.func}`;
   const { cover, today, h1, h2, solution } = p.slides;
+  const moved: Moved[] = [];
 
   // 1. Cover
   {
@@ -83,7 +128,7 @@ export async function buildPptx(p: Pitch): Promise<Blob> {
     s.addText(rich(cover.headline), { x: X, y: 1.7, w: CW * 0.85, h: 2.0, fontFace: SERIF, fontSize: 42, bold: true, color: INK, valign: 'bottom', margin: 0, fit: 'shrink' });
     s.addText(rich(cover.subhead), { x: X, y: 3.85, w: CW * 0.85, h: 0.6, fontFace: SANS, fontSize: 18, color: INK2, margin: 0 });
     s.addText([...br(rich(cover.buyer, { color: INK2 })), ...rich(cover.prepared, { color: MUTED })], { x: X, y: 5.0, w: CW, h: 0.8, fontFace: SANS, fontSize: 14, margin: 0, valign: 'top', paraSpaceAfter: 4 });
-    footnotes(s, cover.footnotes);
+    footnotes(s, cover.footnotes, 1, 'Cover', moved);
   }
 
   // 2. Where they are today
@@ -104,7 +149,7 @@ export async function buildPptx(p: Pitch): Promise<Blob> {
       s.addText([{ text: `${i ? '→ ' : ''}${c.label}`, options: { breakLine: true, color: INK, fontSize: 13 } }, { text: c.sub, options: { color: MUTED, fontSize: 11 } }],
         { x: x + 0.15, y: 4.62, w: cw - 0.3, h: 0.78, fontFace: SANS, margin: 0, valign: 'middle' });
     });
-    footnotes(s, today.footnotes);
+    footnotes(s, today.footnotes, 2, 'Where they are today', moved);
   }
 
   // 3. Hypothesis 1
@@ -120,7 +165,7 @@ export async function buildPptx(p: Pitch): Promise<Blob> {
       ...br(rich(h1.test.question, { bold: true, color: INK })),
       ...rich(h1.test.kill, { italic: true, color: INK }),
     ], { x: bx + 0.2, y: 2.1, w: bw - 0.4, h: 2.4, fontFace: SANS, fontSize: 12.5, valign: 'top', margin: 0, paraSpaceAfter: 5, fit: 'shrink' });
-    footnotes(s, h1.footnotes);
+    footnotes(s, h1.footnotes, 3, 'Hypothesis 1', moved);
   }
 
   // 4. Hypothesis 2
@@ -139,7 +184,7 @@ export async function buildPptx(p: Pitch): Promise<Blob> {
     s.addText(rich(h2.scenario.caveat), { x: rx, y: ty, w: rw, h: 0.55, fontFace: SANS, fontSize: 11, italic: true, color: MUTED, margin: 0, valign: 'top', fit: 'shrink' });
     s.addShape('roundRect', { x: rx, y: ty + 0.65, w: rw, h: 0.95, rectRadius: 0.1, fill: { color: TINT }, line: { color: 'D9A77E', width: 1 } });
     s.addText(rich(h2.test, { color: INK2 }), { x: rx + 0.18, y: ty + 0.7, w: rw - 0.36, h: 0.85, fontFace: SANS, fontSize: 11.5, margin: 0, valign: 'middle', fit: 'shrink' });
-    footnotes(s, h2.footnotes);
+    footnotes(s, h2.footnotes, 4, 'Hypothesis 2', moved);
   }
 
   // 5. Solution
@@ -153,12 +198,13 @@ export async function buildPptx(p: Pitch): Promise<Blob> {
         { x: x + 0.15, y: 2.05, w: sw - 0.3, h: 1.15, fontFace: SANS, margin: 0, valign: 'top', fit: 'shrink' });
     });
     s.addText(points(solution.points, 12.5), { x: X, y: 3.5, w: CW, h: 2.5, fontFace: SANS, fontSize: 12.5, valign: 'top', margin: 0, fit: 'shrink' });
-    footnotes(s, solution.footnotes);
+    footnotes(s, solution.footnotes, 5, 'The solution', moved);
   }
 
-  // 6. Sources
+  // 6. Notes, only when some slide's footnotes didn't fit; then Sources
+  const extra = notesSlides(pptx, moved, 6);
   {
-    const s = frame(pptx, 6, 'Sources', p.slides.sourcesLine, p.slides.sourcesNote);
+    const s = frame(pptx, 6 + extra, 'Sources', p.slides.sourcesLine, p.slides.sourcesNote);
     const half = Math.ceil(p.sources.length / 2);
     [p.sources.slice(0, half), p.sources.slice(half)].forEach((col, ci) => {
       if (!col.length) return;

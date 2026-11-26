@@ -4,7 +4,7 @@
 // that open the detail sheet, so a reader can check any figure in one tap.
 
 import { createContext, useContext, type ReactNode } from 'react';
-import { splitFootnotes, splitRefs, type Footnote, type Pitch, type SlideKey } from '@/lib/pitch';
+import { isUpload, splitFootnotes, splitRefs, uploadName, type Footnote, type Pitch, type SlideKey } from '@/lib/pitch';
 
 export type Detail =
   | { kind: 'footnote'; slide: SlideKey; n: number }
@@ -184,7 +184,9 @@ export function Slides({ pitch, open }: { pitch: Pitch; open: (d: Detail) => voi
             {pitch.sources.map(s => (
               <div className="src" key={s.id}>
                 <b>{s.id}.</b> {s.title}{s.publisher ? ` · ${s.publisher}` : ''}{s.date ? ` · ${s.date}` : ''}<br />
-                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.url.replace(/^https?:\/\/(www\.)?/, '')}</a>
+                {isUpload(s.url)
+                  ? <span className="muted">File provided: {uploadName(s.url)}</span>
+                  : <a href={s.url} target="_blank" rel="noopener noreferrer">{s.url.replace(/^https?:\/\/(www\.)?/, '')}</a>}
               </div>
             ))}
           </div>

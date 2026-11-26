@@ -4,7 +4,7 @@
 // calculation it cites laid out underneath, or a single source or calculation.
 
 import { useEffect, useRef } from 'react';
-import { splitRefs, type Pitch, type SlideKey } from '@/lib/pitch';
+import { isUpload, splitRefs, uploadName, type Pitch, type SlideKey } from '@/lib/pitch';
 import { Refs, type Detail } from './Slides';
 
 function slideNotes(p: Pitch, k: SlideKey) {
@@ -20,7 +20,9 @@ function SourceBlock({ p, id }: { p: Pitch; id: string }) {
       <div style={{ fontWeight: 500, color: 'var(--ink)', marginTop: 4 }}>{s.title}</div>
       <div className="muted" style={{ fontSize: 14 }}>{[s.publisher, s.date].filter(Boolean).join(' · ')}</div>
       {s.quote ? <blockquote>“{s.quote}”</blockquote> : null}
-      <a className="chip" href={s.url} target="_blank" rel="noopener noreferrer">Open the source ↗</a>
+      {isUpload(s.url)
+        ? <div className="muted" style={{ fontSize: 14, marginTop: 8 }}>A file provided with the brief: “{uploadName(s.url)}”. It isn’t stored online, so there’s no link.</div>
+        : <a className="chip" href={s.url} target="_blank" rel="noopener noreferrer">Open the source ↗</a>}
     </div>
   );
 }

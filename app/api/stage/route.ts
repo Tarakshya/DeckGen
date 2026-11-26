@@ -1,12 +1,12 @@
 // POST /api/stage — runs ONE stage of a pitch. The browser calls this seven times in order, passing
 // what it has gathered so far (the ledger), so no stage needs a database and none runs longer than
-// Vercel's 5-minute limit. Body: { passcode, stage, brief, ledger, slides, spentUsd }.
+// Vercel's 5-minute limit. Body: { passcode, stage, brief, ledger, slides, upload, spentUsd }.
 
 import Anthropic from '@anthropic-ai/sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { STAGES } from '@/lib/pitch';
-import { Brief, Ledger, RUN_COST_CAP, type StageError, type StageResponse } from '@/lib/run-types';
+import { Brief, Ledger, RUN_COST_CAP, Upload, type StageError, type StageResponse } from '@/lib/run-types';
 import { passcodeOk, takeRun, DAILY_RUNS } from '@/lib/passcode';
 import { runStage, StageFail } from '@/lib/engine/stages';
 
@@ -19,6 +19,7 @@ const Body = z.object({
   brief: Brief,
   ledger: Ledger,
   slides: z.unknown().optional(),
+  upload: Upload.optional(),   // the "files" stage sends one file per call
   spentUsd: z.number().min(0).max(1000),
 });
 
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
 
   const started = Date.now();
   try {
-    const r = await runStage(body.stage, body.brief, body.ledger, body.slides);
+    const r = await runStage(body.stage, body.brief, body.ledger, body.slides, body.upload);
     console.log(JSON.stringify({ event: 'stage', stage: body.stage, target: body.brief.target, ms: Date.now() - started, cost: r.usage.costUsd, searches: r.usage.searches }));
     return NextResponse.json({ ok: true, output: r.output, trail: r.trail, usage: r.usage } satisfies StageResponse);
   } catch (err) {

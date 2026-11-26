@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { STAGES, type Pitch, type Stage } from '@/lib/pitch';
-import { RUN_COST_CAP, type Brief, type RunState } from '@/lib/run-types';
-import { assemble, newRun, nextStage, runOne, spent } from '@/lib/runner';
+import { MAX_UPLOADS, RUN_COST_CAP, type Brief, type RunState, type Upload } from '@/lib/run-types';
+import { readUpload, uploadSize } from '@/lib/upload-client';
+import { assemble, newRun, nextStage, runOne, spent, upgradeRun } from '@/lib/runner';
 import { deleteRun, getRun, listRuns, savePitch, saveRun } from '@/lib/store';
 import { STAGE_NAMES } from './Trail';
 import { Slides } from './Slides';
@@ -42,7 +43,56 @@ function Unlock({ onOk }: { onOk: (code: string) => void }) {
 
 const monthNow = () => new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
-function BriefForm({ onStart }: { onStart: (b: Brief) => void }) {
+function Files({ files, setFiles }: { files: Upload[]; setFiles: (f: Upload[]) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [errs, setErrs] = useState<string[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  async function add(list: FileList | null) {
+    if (!list?.length) return;
+    setBusy(true);
+    const next = [...files];
+    const problems: string[] = [];
+    for (const f of Array.from(list)) {
+      if (next.length >= MAX_UPLOADS) { problems.push(`Up to ${MAX_UPLOADS} files; “${f.name}” wasn’t added.`); continue; }
+      const r = await readUpload(f);
+      if (typeof r === 'string') problems.push(r);
+      else if (!next.some(x => x.name === r.name && x.data.length === r.data.length)) next.push(r);
+    }
+    setFiles(next);
+    setErrs(problems);
+    setBusy(false);
+    if (input.current) input.current.value = '';
+  }
+  const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  return (
+    <div className="field">
+      <label htmlFor="up">Your own material <span className="muted">(optional)</span></label>
+      <small>PDFs, or screenshots and photos of charts and tables, up to {MAX_UPLOADS} files, 3 MB each. Thesis reads each one and cites it as material you provided. Files are sent to Claude to be read, and are not stored.</small>
+      {files.length ? (
+        <ul className="files">
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`}>
+              <span className="ftype">{f.mediaType === 'application/pdf' ? 'PDF' : 'Image'}</span>
+              <span className="fname">{f.name}</span>
+              <span className="muted">{kb(uploadSize(f))}</span>
+              <button type="button" className="close" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {files.length < MAX_UPLOADS ? (
+        <div>
+          <input ref={input} id="up" type="file" multiple accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif" onChange={e => void add(e.target.files)} className="sr-only" />
+          <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Reading…' : files.length ? 'Add another file' : 'Add PDFs or chart images'}</button>
+        </div>
+      ) : null}
+      {errs.map((e, i) => <p className="err" key={i} style={{ margin: 0 }}>{e}</p>)}
+    </div>
+  );
+}
+
+function BriefForm({ onStart }: { onStart: (b: Brief, files: Upload[]) => void }) {
+  const [files, setFiles] = useState<Upload[]>([]);
   const [f, setF] = useState({ target: '', func: '', seller: 'Lyzr', sellerUrl: 'https://www.lyzr.ai', sellerNotes: '', buyer: '', preparedBy: 'Tarakshya Mehrish' });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const [err, setErr] = useState<string | null>(null);
@@ -55,7 +105,7 @@ function BriefForm({ onStart }: { onStart: (b: Brief) => void }) {
     onStart({
       target: f.target.trim(), func: f.func.trim() || null, seller: f.seller.trim(), sellerUrl: url,
       sellerNotes: f.sellerNotes.trim() || null, buyer: f.buyer.trim() || null, preparedBy: f.preparedBy.trim(), month: monthNow(),
-    });
+    }, files);
   }
   return (
     <form className="form" onSubmit={go}>
@@ -65,6 +115,7 @@ function BriefForm({ onStart }: { onStart: (b: Brief) => void }) {
       <div className="field"><label htmlFor="su">Seller website</label><input id="su" value={f.sellerUrl} onChange={set('sellerUrl')} inputMode="url" placeholder="https://" /></div>
       <div className="field"><label htmlFor="sn">Notes on the seller’s products <span className="muted">(optional)</span></label><textarea id="sn" value={f.sellerNotes} onChange={set('sellerNotes')} placeholder="Paste product names and what they do, if the website doesn’t say it well." /></div>
       <div className="field"><label htmlFor="b">Who it’s for <span className="muted">(optional)</span></label><input id="b" value={f.buyer} onChange={set('buyer')} placeholder="Found from filings if left empty" /></div>
+      <Files files={files} setFiles={setFiles} />
       <div className="field"><label htmlFor="p">Prepared by</label><input id="p" value={f.preparedBy} onChange={set('preparedBy')} required minLength={2} /></div>
       {err ? <p className="err">{err}</p> : null}
       <div><button className="btn primary">Run the pitch</button> <span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>About 4–6 minutes and $2–3. Stops itself at ${RUN_COST_CAP}.</span></div>
@@ -84,7 +135,8 @@ function Tracker({ run, current, onRetry }: { run: RunState; current: Stage | nu
             <span className="dot" aria-hidden />
             <div>
               <b style={{ fontWeight: 500 }}>{STAGE_NAMES[s].name}</b> <span className="muted">· {STAGE_NAMES[s].what}</span>
-              {state === 'running' ? <small>Working… {s === 'scout' || s === 'test' ? 'searching and reading pages' : s === 'write' ? 'writing the slides' : ''}</small> : null}
+              {state === 'running' ? <small>Working… {s === 'scout' || s === 'test' ? 'searching and reading pages' : s === 'write' ? 'writing the slides' : s === 'files' ? `reading file ${run.uploadsDone + 1} of ${run.uploadNames.length}` : ''}</small> : null}
+              {s === 'files' && state === 'pending' ? <small>{run.uploadNames.length ? `${run.uploadNames.length} file${run.uploadNames.length > 1 ? 's' : ''} to read` : 'None added; skipped'}</small> : null}
               {state === 'done' && last ? <small>{last.text}</small> : null}
               {state === 'failed' ? <small className="err">{st.error} <button className="btn" style={{ minHeight: 30, marginLeft: 6 }} onClick={() => onRetry(s)}>Try this step again</button></small> : null}
             </div>
@@ -108,10 +160,10 @@ export function NewPitch() {
   const [err, setErr] = useState<string | null>(null);
   const going = useRef(false);
 
-  useEffect(() => { setC(getCode()); listRuns().then(rs => setOpen(rs.filter(r => !r.pitchId))); }, []);
+  useEffect(() => { setC(getCode()); listRuns().then(rs => setOpen(rs.filter(r => !r.pitchId).map(upgradeRun))); }, []);
   useEffect(() => {
     const id = params.get('run');
-    if (id) getRun(id).then(r => { if (r) setRun(r); });
+    if (id) getRun(id).then(r => { if (r) setRun(upgradeRun(r)); });
   }, [params]);
 
   const drive = useCallback(async (start: RunState, passcode: string) => {
@@ -162,13 +214,13 @@ export function NewPitch() {
             {open.map(r => (
               <div className="tr-row" key={r.id}>
                 <span className="dot" aria-hidden />
-                <div>{r.brief.seller} × {r.brief.target}<small>{STAGES.filter(s => r.stages[s].status === 'done').length} of 7 steps done · ${spent(r).toFixed(2)}</small></div>
+                <div>{r.brief.seller} × {r.brief.target}<small>{STAGES.filter(s => r.stages[s].status === 'done').length} of {STAGES.length} steps done · ${spent(r).toFixed(2)}</small></div>
                 <div className="right"><button className="btn" onClick={() => { setRun(r); void drive(r, code); }}>Resume</button></div>
               </div>
             ))}
           </div>
         ) : null}
-        <BriefForm onStart={async b => { const r = newRun(b); await saveRun(r); setRun(r); void drive(r, code); }} />
+        <BriefForm onStart={async (b, files) => { const r = newRun(b, files); await saveRun(r); setRun(r); void drive(r, code); }} />
       </>
     );
   }

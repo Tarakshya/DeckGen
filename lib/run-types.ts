@@ -17,6 +17,21 @@ export const Brief = z.object({
 });
 export type Brief = z.infer<typeof Brief>;
 
+/**
+ * A file the person added to the brief: a PDF, or a screenshot or photo of a chart. Each is sent to
+ * the server on its own (Vercel accepts at most 4.5 MB per request), read once in the "files"
+ * stage, and turned into facts. The file itself is never stored on the server.
+ */
+export const UPLOAD_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
+export const MAX_UPLOADS = 5;
+export const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // before base64; keeps each request under Vercel's limit
+export const Upload = z.object({
+  name: z.string().trim().min(1).max(120),
+  mediaType: z.enum(UPLOAD_TYPES),
+  data: z.string().max(Math.ceil(MAX_UPLOAD_BYTES / 3) * 4 + 8), // base64
+});
+export type Upload = z.infer<typeof Upload>;
+
 export const LedgerSource = z.object({
   id: z.string(), url: z.string().max(600), title: z.string().max(240), publisher: z.string().max(120), date: z.string().max(40).nullable(),
 });
@@ -82,6 +97,7 @@ export interface Usage { costUsd: number; seconds: number; searches: number; mod
 
 export type StageOutput =
   | { stage: 'brief'; seller: Seller; found: Found }
+  | { stage: 'files'; found: Found }
   | { stage: 'scout'; buyer: Buyer & { url: string | null }; func: string; found: Found }
   | { stage: 'hypothesize'; candidates: Candidate[] }
   | { stage: 'test'; verdicts: Verdict[]; chain: z.infer<typeof Chain>; found: Found }
@@ -102,6 +118,12 @@ export interface RunState {
   slides: unknown | null;
   flags: string[];
   stages: Record<Stage, { status: StageStatus; error: string | null; usage: Usage | null; trail: TrailEvent[] }>;
+  /** Files still to read. Emptied once the "files" stage has read them (their facts stay in the ledger). */
+  uploads: Upload[];
+  /** Names of every file added, kept for the record after the data is dropped. */
+  uploadNames: string[];
+  /** How many uploads the "files" stage has finished, so a retry carries on from the next one. */
+  uploadsDone: number;
   pitchId: string | null;
 }
 

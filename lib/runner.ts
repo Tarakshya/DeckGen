@@ -3,17 +3,27 @@
 // stage, and at the end assembles the finished Pitch. A failed stage can be retried on its own.
 
 import { Pitch, STAGES, type Pitch as PitchT, type Stage } from './pitch';
-import { emptyLedger, type Brief, type Found, type Ledger, type RunState, type StageError, type StageOutput, type StageResponse } from './run-types';
+import { emptyLedger, type Brief, type Found, type Ledger, type RunState, type StageError, type StageOutput, type StageResponse, type Upload, type Usage } from './run-types';
 
-export function newRun(brief: Brief): RunState {
+export function newRun(brief: Brief, uploads: Upload[] = []): RunState {
   const stages = Object.fromEntries(STAGES.map(s => [s, { status: 'pending', error: null, usage: null, trail: [] }])) as unknown as RunState['stages'];
-  return { id: `run-${Date.now().toString(36)}`, startedAt: new Date().toISOString(), brief, ledger: emptyLedger(), slides: null, flags: [], stages, pitchId: null };
+  return {
+    id: `run-${Date.now().toString(36)}`, startedAt: new Date().toISOString(), brief, ledger: emptyLedger(), slides: null, flags: [], stages, pitchId: null,
+    uploads, uploadNames: uploads.map(u => u.name), uploadsDone: 0,
+  };
+}
+
+/** Runs saved before a stage was added lack it; fill in what's missing so they can still resume. */
+export function upgradeRun(r: RunState): RunState {
+  const stages = { ...r.stages };
+  for (const s of STAGES) if (!stages[s]) stages[s] = { status: 'done', error: null, usage: null, trail: [] };
+  return { ...r, stages, uploads: r.uploads ?? [], uploadNames: r.uploadNames ?? [], uploadsDone: r.uploadsDone ?? 0 };
 }
 
 export const spent = (r: RunState) => STAGES.reduce((t, s) => t + (r.stages[s].usage?.costUsd ?? 0), 0);
 export const nextStage = (r: RunState): Stage | null => STAGES.find(s => r.stages[s].status !== 'done') ?? null;
 
-const publisherOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'web'; } };
+const publisherOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') || 'Your file'; } catch { return 'web'; } };
 
 /** Add newly found sources and facts to the ledger, giving each a stable number. */
 export function mergeFound(l: Ledger, f: Found): Ledger {
@@ -41,6 +51,7 @@ export function apply(r: RunState, out: StageOutput): RunState {
   let flags = r.flags;
   switch (out.stage) {
     case 'brief': l = mergeFound({ ...l, seller: out.seller }, out.found); break;
+    case 'files': l = mergeFound(l, out.found); break;
     case 'scout': {
       l = mergeFound({ ...l, func: out.func }, out.found);
       const src = out.buyer.url ? l.sources.find(s => s.url === out.buyer.url)?.id ?? null : null;
@@ -56,24 +67,56 @@ export function apply(r: RunState, out: StageOutput): RunState {
   return { ...r, ledger: l, slides, flags };
 }
 
-/** Run one stage on the server. Returns the updated run (stage marked done or failed). */
-export async function runOne(r: RunState, stage: Stage, passcode: string, signal?: AbortSignal): Promise<RunState> {
+async function post(r: RunState, stage: Stage, passcode: string, upload?: Upload, signal?: AbortSignal): Promise<StageResponse | StageError> {
   let res: Response;
   try {
     res = await fetch('/api/stage', {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal,
-      body: JSON.stringify({ passcode, stage, brief: r.brief, ledger: r.ledger, slides: r.slides ?? undefined, spentUsd: spent(r) }),
+      body: JSON.stringify({ passcode, stage, brief: r.brief, ledger: r.ledger, slides: r.slides ?? undefined, upload, spentUsd: spent(r) }),
     });
   } catch {
-    return mark(r, stage, 'No connection. Check your internet and try this step again.');
+    return { ok: false, message: 'No connection. Check your internet and try this step again.', retry: true };
   }
-  let data: StageResponse | StageError;
-  try { data = await res.json(); } catch {
-    return mark(r, stage, res.status === 504 ? 'This step took too long. Try it again.' : 'This step didn’t work. Try it again.');
+  try { return await res.json(); } catch {
+    return {
+      ok: false, retry: true,
+      message: res.status === 413 ? 'That file is too big to send. Use one under 3 MB.' : res.status === 504 ? 'This step took too long. Try it again.' : 'This step didn’t work. Try it again.',
+    };
   }
+}
+
+const sumUsage = (a: Usage | null, b: Usage): Usage =>
+  a ? { costUsd: a.costUsd + b.costUsd, seconds: a.seconds + b.seconds, searches: a.searches + b.searches, model: a.model } : b;
+
+/** Run one stage on the server. Returns the updated run (stage marked done or failed). */
+export async function runOne(r: RunState, stage: Stage, passcode: string, signal?: AbortSignal): Promise<RunState> {
+  if (stage === 'files') return runFiles(r, passcode, signal);
+  const data = await post(r, stage, passcode, undefined, signal);
   if (!data.ok) return mark(r, stage, data.message);
   const next = apply(r, data.output);
   return { ...next, stages: { ...next.stages, [stage]: { status: 'done', error: null, usage: data.usage, trail: data.trail } } };
+}
+
+/**
+ * The "files" stage: one server call per uploaded file, so each request stays small. Progress is
+ * kept after every file, so a retry carries on from the file that failed. Once a file is read its
+ * data is dropped from the run; only its facts stay.
+ */
+async function runFiles(r: RunState, passcode: string, signal?: AbortSignal): Promise<RunState> {
+  let cur = r;
+  while (cur.uploads.length) {
+    const up = cur.uploads[0];
+    const data = await post(cur, 'files', passcode, up, signal);
+    if (!data.ok) return mark(cur, 'files', `“${up.name}”: ${data.message}`);
+    const next = apply(cur, data.output);
+    const st = next.stages.files;
+    cur = {
+      ...next, uploads: next.uploads.slice(1), uploadsDone: next.uploadsDone + 1,
+      stages: { ...next.stages, files: { ...st, usage: sumUsage(st.usage, data.usage), trail: [...st.trail, ...data.trail] } },
+    };
+  }
+  const st = cur.stages.files;
+  return { ...cur, stages: { ...cur.stages, files: { ...st, status: 'done', error: null } } };
 }
 
 function mark(r: RunState, stage: Stage, error: string): RunState {

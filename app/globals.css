@@ -255,3 +255,12 @@ table.scn td:last-child { font-family: var(--serif); font-weight: 600; font-size
 /* The trail sits beside the slides only on wide screens; phones use the Trail tab. */
 .wide-only { display: none; }
 @media (min-width: 1100px) { .wide-only { display: block; } .pv-grid.both .trail-col .trail { position: sticky; top: 74px; max-height: calc(100dvh - 90px); overflow: auto; } }
+
+/* Uploads on the New pitch form */
+.sr-only { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; opacity: 0; }
+.field { position: relative; }
+.files { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; }
+.files li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); font-size: 14px; }
+.files .ftype { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--amber-ink); border: 1px solid var(--amber-line); border-radius: 6px; padding: 2px 6px; }
+.files .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.files .close { font-size: 13px; color: var(--muted); min-height: 32px; padding: 0 4px; }

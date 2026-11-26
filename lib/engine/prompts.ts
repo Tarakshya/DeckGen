@@ -47,6 +47,26 @@ export const BRIEF_SCHEMA = obj({
   sources: arr(sourceOut),
 });
 
+// ---------- 1b. Your files: what the person running the pitch uploaded ----------
+export const FILES_SYSTEM = `You read one file that the person preparing a presales pitch has added as evidence: a PDF (a report, filing, deck or article) or an image (usually a screenshot or photo of a chart or table). You turn what it shows into facts a pitch can cite.
+
+How to work:
+- Say what the file is in title (its own title if it has one, otherwise a short plain description, e.g. "Chart: CVS pharmacy staff turnover by quarter, 2023–2026") and kind.
+- Extract the facts that matter for a pitch to the target company about the function given: figures, trends, comparisons, dates, named people and roles. 3 to 15 facts, one claim or number each, with units and periods.
+- quote: the exact words or figure label as printed in the file, under 40 words; null if there is no text to quote (e.g. a bar read off a chart).
+- where: where in the file it is ("page 4", "chart title", "y-axis, Q3 2025 bar", "table row 2").
+- Charts: read values only as precisely as the chart allows and say so in the fact ("about 18%, read from the chart"). Note the chart's title, units and time range in what. Never invent a value the chart does not show; if labels are unreadable, say what you can see and leave the number out.
+- If the file has nothing relevant to the target or function, return no facts and say why in what.
+
+Finish with only the JSON object the output format asks for.`;
+
+export const FILES_SCHEMA = obj({
+  title: str,
+  kind: en('chart', 'table', 'document', 'slides', 'other'),
+  what: str,
+  facts: arr(obj({ text: str, quote: nstr, where: str })),
+});
+
 // ---------- 2. Scout: the target ----------
 export const SCOUT_SYSTEM = `You are the research analyst for a presales pitch. You build the fact sheet about the TARGET company that every later step will rely on. Nothing reaches the pitch unless it is in your fact sheet, so be accurate and complete.
 
@@ -166,6 +186,8 @@ The six slides (the sixth, Sources, is built from the source list; you only writ
 4. h2 — kicker "HYPOTHESIS 2 · <SHORT NAME>"; headline the price as a claim with the range; points that show the arithmetic in the open, one per role or step, plus "Why it's hidden"; a scenario table with exactly three columns and three rows taken from the scenario calculations; caveat starting "A scenario, not a forecast." and saying which way it is biased; test "Test with <target> data: …".
 5. solution — kicker "THE SOLUTION"; headline "“<Agent name>”: an AI agent that …"; agent is a short memorable name; exactly three steps named Watches, Flags, Recommends (rename only if they truly don't fit); points with leads "Why it's a <function> tool:", "The business case:" (tie to the H2 calculation), "People decide:", "The ask:" (a 90-day pilot in one unit, with named data and a named approver). Use only the seller's real products; name the product(s) that would run it if the seller has them.
 6. sourcesLine — "Sources (all opened <dates>)" ; sourcesNote — one sentence for the speaker.
+
+Sources whose address starts with "upload:" are files the preparer supplied (their own research, a chart, a deck). Cite them like any source. A figure read off a chart is approximate: say so in its footnote ("read from the chart in [S4]").
 
 Footnotes:
 - Markers are written [^n] right after the figure or claim, numbered from 1 on each slide in reading order.

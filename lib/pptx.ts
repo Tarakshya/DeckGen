@@ -5,7 +5,7 @@
 // footnote text at the foot of each slide, speaker notes, and live links on the Sources slide.
 
 import PptxGenJS from 'pptxgenjs';
-import { splitFootnotes, type Footnote, type Pitch } from './pitch';
+import { isUpload, splitFootnotes, uploadName, type Footnote, type Pitch } from './pitch';
 
 const AMBER = 'B45309';
 const AMBER_INK = '8F4207';
@@ -165,7 +165,9 @@ export async function buildPptx(p: Pitch): Promise<Blob> {
       const runs: Run[] = col.flatMap((src, i) => [
         { text: `${src.id}. `, options: { bold: true, color: INK } },
         { text: `${src.title}${src.publisher ? ` · ${src.publisher}` : ''}${src.date ? ` · ${src.date}` : ''}`, options: { color: INK2, breakLine: true } },
-        { text: src.url.replace(/^https?:\/\/(www\.)?/, ''), options: { color: AMBER_INK, fontSize: 8, hyperlink: { url: src.url }, breakLine: i < col.length - 1 } },
+        isUpload(src.url)
+          ? { text: `File provided: ${uploadName(src.url)}`, options: { color: MUTED, fontSize: 8, breakLine: i < col.length - 1 } }
+          : { text: src.url.replace(/^https?:\/\/(www\.)?/, ''), options: { color: AMBER_INK, fontSize: 8, hyperlink: { url: src.url }, breakLine: i < col.length - 1 } },
       ]);
       s.addText(runs, { x: X + ci * (CW / 2 + 0.15), y: 1.95, w: CW / 2 - 0.15, h: 5.0, fontFace: SANS, fontSize: 9.5, valign: 'top', margin: 0, paraSpaceAfter: 4, fit: 'shrink' });
     });

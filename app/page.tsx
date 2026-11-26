@@ -27,7 +27,7 @@ export default function Home() {
 
       <div className="section-h"><h2 className="caps" style={{ margin: 0 }}>How it works</h2></div>
       <div className="how">
-        <div><b>Scout</b>Filings, latest earnings, recent news and the named executive who owns the problem, each fact kept with its source.</div>
+        <div><b>Scout</b>Filings, latest earnings, recent news and the named executive who owns the problem, plus any PDFs or charts you add, each fact kept with its source.</div>
         <div><b>Hypothesize and test</b>Six candidate hypotheses, each with what would prove it and what would kill it. Four are dropped, with reasons.</div>
         <div><b>Size</b>The cost of the problem, calculated in code so every figure can be re-run, then shown as a scenario, not a forecast.</div>
         <div><b>Write and check</b>Six slides in a consultant’s format. A last pass checks every number against its source before you see it.</div>

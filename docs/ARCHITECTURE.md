@@ -22,6 +22,7 @@ device after every stage, so a closed tab resumes from the last finished stage.
 | Stage | Model | Tools | Output |
 |---|---|---|---|
 | Brief | Sonnet 5.5 | web fetch ×3, search ×2 | the seller's products |
+| Your files | Sonnet 5.5, vision and PDF | — | facts from each uploaded PDF or chart image, one call per file |
 | Scout | Sonnet 5.5 | search ×15, fetch ×6 | fact sheet, buyer, function |
 | Hypothesize | Opus 5.5, adaptive thinking | — | six candidates A–F |
 | Test | Opus 5.5, adaptive thinking | search ×10, fetch ×4 | verdicts, the H1→H2 chain |
@@ -46,6 +47,17 @@ choosing hypotheses and writing — get the strongest one.
    allowing for rounding (`lib/trace.ts`).
 5. **Check stage.** Claude reviews the draft against the research and the voice rules; problems from
    steps 3–5 go to one revision; anything left is shown as "Still to check".
+
+## Uploaded files
+
+The New pitch form takes up to 5 PDFs or images (screenshots or photos of charts and tables),
+3 MB each. Large images are scaled down in the browser first (`lib/upload-client.ts`, longest side
+2,400 px). Each file goes to `/api/stage` in its own request, so no request nears Vercel's 4.5 MB
+body limit, and is read once by Sonnet in the "files" stage. Its facts join the ledger like any
+other, cited to a source whose address is `upload:<file name>`; the slides and the PowerPoint show
+it as "File provided", with no link. Chart readings are labelled approximate. The file's data is
+dropped from the run as soon as it is read and is never stored on the server. Scout is told what the
+files already cover so it looks for what they don't.
 
 ## Cost guards
 

@@ -8,7 +8,8 @@ import { callClaude, normUrl, OPUS, quoteFound, SONNET, type CallResult } from '
 import * as P from './prompts';
 import { agrees, evaluate } from '../expr';
 import { CoverSlide, H1Slide, H2Slide, SolutionSlide, TodaySlide, integrityProblems, type Stage, type TrailEvent, type Pitch } from '../pitch';
-import type { Brief, CalcOut, Found, Ledger, StageOutput, Usage } from '../run-types';
+import type { Brief, CalcOut, Found, Ledger, StageOutput, Upload, Usage } from '../run-types';
+import { UPLOAD } from '../pitch';
 import { numbersWithoutTrace } from '../trace';
 
 export class StageFail extends Error {
@@ -120,6 +121,39 @@ async function brief(b: Brief, l: Ledger): Promise<StageResult> {
   };
 }
 
+/** The upload's name as it will be cited: `upload:<name>`, made safe and unique enough. */
+export const uploadUrl = (name: string) => `${UPLOAD}${name.replace(/[\u0000-\u001f\s]+/g, ' ').trim().slice(0, 100) || 'file'}`;
+
+async function files(b: Brief, l: Ledger, up: Upload | undefined): Promise<StageResult> {
+  if (!up) throw new StageFail('No file came with this step. Try it again.', false);
+  const block: Anthropic.ContentBlockParam = up.mediaType === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: up.data }, title: up.name }
+    : { type: 'image', source: { type: 'base64', media_type: up.mediaType, data: up.data } };
+  const r = await callClaude({
+    model: SONNET, system: P.FILES_SYSTEM, schema: P.FILES_SCHEMA, maxTokens: 6000, timeoutMs: 180_000,
+    content: [block, textBlock(`${briefText(b, l)}\n\nThe file is called “${up.name}”.`)],
+  });
+  const out = needJson('files', z.object({
+    title: z.string(), kind: z.string(), what: z.string(),
+    facts: z.array(z.object({ text: z.string(), quote: z.string().nullable(), where: z.string() })),
+  }), r);
+  const url = uploadUrl(up.name);
+  const title = out.title.trim().slice(0, 200) || up.name;
+  const found: Found = {
+    sources: [{ url, title, publisher: `Provided by ${b.preparedBy}`.slice(0, 120), date: null }],
+    facts: out.facts.slice(0, 15).map(f => ({
+      text: `${f.text.trim()}${f.where.trim() ? ` (${f.where.trim()})` : ''}`.slice(0, 700),
+      url, quote: f.quote?.trim() || null, verified: false,
+    })),
+  };
+  if (!found.facts.length) found.sources = [];
+  const trail: TrailEvent[] = [
+    ev('files', 'source', `${title} · your file “${up.name}”`),
+    ev('files', 'note', found.facts.length ? `${found.facts.length} fact${found.facts.length > 1 ? 's' : ''} taken from it${out.kind === 'chart' ? '; chart values are approximate' : ''}.` : `Nothing usable for this pitch: ${out.what.slice(0, 300)}`),
+  ];
+  return { output: { stage: 'files', found }, trail, usage: r.usage };
+}
+
 async function scout(b: Brief, l: Ledger): Promise<StageResult> {
   const trail: TrailEvent[] = [];
   const r = await callClaude({
@@ -128,7 +162,7 @@ async function scout(b: Brief, l: Ledger): Promise<StageResult> {
       { type: 'web_search_20260318', name: 'web_search', max_uses: 15 },
       { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 6, max_content_tokens: 12000 },
     ],
-    content: [textBlock(`${briefText(b, l)}\n\n${sellerText(l)}`)],
+    content: [textBlock(`${briefText(b, l)}\n\n${sellerText(l)}${l.facts.length ? `\n\nThe preparer has already supplied these facts from their own files. Don't repeat them; find what they don't cover, and check any that public sources can confirm or update:\n${factsText(l)}` : ''}`)],
   });
   const out = needJson('scout', z.object({
     func: z.string(), buyer: z.object({ name: z.string(), title: z.string(), url: z.string().nullable(), quote: z.string().nullable() }),
@@ -368,9 +402,10 @@ async function check(b: Brief, l: Ledger, draft: unknown): Promise<StageResult> 
   return { output: { stage: 'check', slides: final, flags }, trail, usage };
 }
 
-export async function runStage(stage: Stage, b: Brief, l: Ledger, slides: unknown): Promise<StageResult> {
+export async function runStage(stage: Stage, b: Brief, l: Ledger, slides: unknown, upload?: Upload): Promise<StageResult> {
   switch (stage) {
     case 'brief': return brief(b, l);
+    case 'files': return files(b, l, upload);
     case 'scout': return scout(b, l);
     case 'hypothesize': return hypothesize(b, l);
     case 'test': return test(b, l);

@@ -67,12 +67,17 @@ export const SolutionSlide = z.object({
   points: z.array(Point).min(2).max(4), // why it fits, the business case, people decide, the ask
 });
 
+/** A file the person running the pitch uploaded is cited as `upload:<file name>`, not a web address. */
+export const UPLOAD = 'upload:';
+export const isUpload = (url: string) => url.startsWith(UPLOAD);
+export const uploadName = (url: string) => url.slice(UPLOAD.length);
+
 export const Source = z.object({
   id: z.string().regex(/^S\d{1,2}$/),
   title: text(240),
   publisher: text(120),
   date: z.string().max(40).nullable(),  // when the source was published, as written on it
-  url: z.string().url().max(600),
+  url: z.string().max(600).refine(u => /^https?:\/\/\S+$/.test(u) || (isUpload(u) && u.length > UPLOAD.length), 'a web address or an uploaded file'),
   quote: z.string().max(600).nullable(), // the sentence a figure was taken from
 });
 export type Source = z.infer<typeof Source>;
@@ -97,7 +102,7 @@ export const Hypothesis = z.object({
 });
 export type Hypothesis = z.infer<typeof Hypothesis>;
 
-export const STAGES = ['brief', 'scout', 'hypothesize', 'test', 'size', 'write', 'check'] as const;
+export const STAGES = ['brief', 'files', 'scout', 'hypothesize', 'test', 'size', 'write', 'check'] as const;
 export type Stage = (typeof STAGES)[number];
 
 export const TrailEvent = z.object({

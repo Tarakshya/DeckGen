@@ -8,6 +8,7 @@ import type { Detail } from './Slides';
 
 export const STAGE_NAMES: Record<Stage, { name: string; what: string }> = {
   brief: { name: 'Brief', what: 'Read the seller’s products' },
+  files: { name: 'Your files', what: 'Read the PDFs and charts you added' },
   scout: { name: 'Scout', what: 'Filings, earnings, news and the buyer' },
   hypothesize: { name: 'Hypothesize', what: 'Six candidate hypotheses' },
   test: { name: 'Test', what: 'Evidence for each; keep two' },

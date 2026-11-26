@@ -17,6 +17,8 @@ benchmark sample.
   about $2–3 of API usage, and stops itself at $4.
 - Every pitch shows its **research trail**: searches, sources opened, hypotheses kept and dropped
   (with reasons), calculations and the final check.
+- **Your own material:** add up to 5 PDFs or chart screenshots to a run; their facts are cited as
+  files you provided.
 - **PowerPoint download**, built in the browser, plus the pitch as `.pitch.json`.
 
 ## Set up (about 10 minutes)

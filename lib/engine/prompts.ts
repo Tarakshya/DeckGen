@@ -167,19 +167,24 @@ export const SIZE_SCHEMA = obj({
 });
 
 // ---------- 6. Write ----------
-const fn = arr(obj({ n: num, text: str }));
-const point = obj({ lead: str, text: str });
-export const SLIDES_SCHEMA = obj({
-  cover: obj({ kicker: str, headline: str, subhead: str, buyer: str, prepared: str, footnotes: fn, note: str }),
-  today: obj({ kicker: str, headline: str, tiles: arr(obj({ value: str, label: str })), question: str, chain: arr(obj({ label: str, sub: str })), footnotes: fn, note: str }),
-  h1: obj({ kicker: str, headline: str, points: arr(point), test: obj({ data: arr(str), question: str, kill: str }), footnotes: fn, note: str }),
-  h2: obj({ kicker: str, headline: str, points: arr(point), scenario: obj({ caption: str, columns: arr(str), rows: arr(arr(str)), caveat: str }), test: str, footnotes: fn, note: str }),
-  solution: obj({ kicker: str, headline: str, agent: str, steps: arr(obj({ name: str, text: str })), points: arr(point), footnotes: fn, note: str }),
-  sourcesLine: str,
-  sourcesNote: str,
-});
+// The slides' shape is too large for structured outputs (the API rejects its grammar), so Write,
+// Revise and Repair get it as text (SLIDES_SHAPE) and the answer is validated with zod in stages.ts.
 
 const example = JSON.stringify(cvs.slides, null, 1);
+
+/** The slides' shape, spelled out. Too large for structured outputs, so it is given in the prompt and checked in code. */
+export const SLIDES_SHAPE = `Answer with ONE JSON object and nothing else (no markdown, no comments), exactly this shape:
+{
+ "cover": { "kicker": string, "headline": string, "subhead": string, "buyer": string, "prepared": string, "footnotes": Footnote[], "note": string },
+ "today": { "kicker": string, "headline": string, "tiles": [4 × { "value": string, "label": string }], "question": string, "chain": [3 × { "label": string, "sub": string }], "footnotes": Footnote[], "note": string },
+ "h1": { "kicker": string, "headline": string, "points": [2–4 × Point], "test": { "data": [1–3 × string], "question": string, "kill": string }, "footnotes": Footnote[], "note": string },
+ "h2": { "kicker": string, "headline": string, "points": [2–5 × Point], "scenario": { "caption": string, "columns": [3 × string], "rows": [2–4 × [3 × string]], "caveat": string }, "test": string, "footnotes": Footnote[], "note": string },
+ "solution": { "kicker": string, "headline": string, "agent": string, "steps": [3 × { "name": string, "text": string }], "points": [2–4 × Point], "footnotes": Footnote[], "note": string },
+ "sourcesLine": string,
+ "sourcesNote": string
+}
+where Footnote = { "n": integer, "text": string } and Point = { "lead": string, "text": string }.
+Lengths: headlines under 160 characters; kicker under 80; tile value under 24; step names under 30; step text under 220; speaker notes under 1,200; each footnote under 700.`;
 
 export const WRITE_SYSTEM = `You write a six-slide executive presales pitch in one author's exact format and voice. A research team has already gathered the facts, tested the hypotheses and done the arithmetic; you only write. You may not add any fact, number, name or source that is not in what you are given.
 
@@ -205,7 +210,7 @@ ${VOICE}
 Here is the author's own CVS pitch in this exact JSON format. Match its structure, length, tone and footnote style. Do not reuse its facts.
 ${example}
 
-Finish with only the JSON object the output format asks for.`;
+${SLIDES_SHAPE}`;
 
 // ---------- 7. Check (and one revision) ----------
 export const CHECK_SYSTEM = `You are the last reader before a presales pitch goes to an executive. You check it against the research it was built from. You do not rewrite; you list problems.
@@ -228,9 +233,11 @@ export const CHECK_SCHEMA = obj({
   issues: arr(obj({ slide: en('cover', 'today', 'h1', 'h2', 'solution'), problem: str, fix: str })),
 });
 
-export const REVISE_SYSTEM = `You revise a six-slide presales pitch to fix a list of problems found by a reviewer and by automatic checks. Change only what the problems require; keep everything else word for word. You may not add any fact, number, name or source that is not in the research you are given. If a problem cannot be fixed with the research available, remove or soften the claim, and list the problem in unresolved.
+export const REVISE_SYSTEM = `You revise a six-slide presales pitch to fix a list of problems found by a reviewer and by automatic checks. Change only what the problems require; keep everything else word for word. You may not add any fact, number, name or source that is not in the research you are given. If a problem cannot be fixed with the research available, remove or soften the claim.
 
 ${WRITE_SYSTEM.split('Here is the author')[0]}
-Finish with only the JSON object the output format asks for.`;
+Answer with ONE JSON object and nothing else: { "slides": <the whole revised pitch, in the same shape as the pitch you were given>, "unresolved": [string, …] } — unresolved lists, in one sentence each, any problem you could not fix.`;
 
-export const REVISE_SCHEMA = obj({ slides: SLIDES_SCHEMA, unresolved: arr(str) });
+export const REPAIR_SYSTEM = `You fix the SHAPE of a JSON object holding a six-slide pitch, so it passes validation. Do not change any wording, number or footnote unless a listed problem requires it (e.g. cut an over-long field at a sentence boundary, add a missing field from the content already there, merge or split list items to reach the required count).
+
+${SLIDES_SHAPE}`;

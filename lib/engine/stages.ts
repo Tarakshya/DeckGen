@@ -367,13 +367,39 @@ function validSlides(stage: string, raw: unknown): SlidesShape {
   return parsed.data;
 }
 
-async function write(b: Brief, l: Ledger): Promise<StageResult> {
+const issuesText = (e: z.ZodError) =>
+  e.issues.slice(0, 25).map(i => `- ${i.path.join('.') || '(top level)'}: ${i.message}`).join('\n');
+
+/**
+ * Slides are too large for structured outputs, so they come back as plain JSON text. If that text
+ * doesn't match the shape (a missing field, five tiles instead of four, a field too long), one
+ * quick Sonnet pass fixes the shape without touching the wording; then it must pass.
+ */
+async function slidesOrRepair(stage: string, raw: unknown, trail: TrailEvent[], canRepair = true): Promise<{ slides: SlidesShape; usage: Usage | null }> {
+  if (raw == null) throw new StageFail('The slides didn’t come back. Try this step again.');
+  const first = SlidesShape.safeParse(tidySlides(raw));
+  if (first.success) return { slides: first.data, usage: null };
+  if (!canRepair) return { slides: validSlides(stage, raw), usage: null };
+  console.error(JSON.stringify({ event: 'slides_repair', stage, issues: first.error.issues.slice(0, 8) }));
   const r = await callClaude({
-    model: OPUS, system: P.WRITE_SYSTEM, schema: P.SLIDES_SCHEMA, maxTokens: 16000, think: true, effort: 'medium', timeoutMs: 270_000,
+    model: SONNET, system: P.REPAIR_SYSTEM, schema: null, maxTokens: 14000, timeoutMs: 120_000,
+    content: [textBlock(`Problems:\n${issuesText(first.error)}\n\nThe JSON:\n${JSON.stringify(raw)}`)],
+  });
+  const slides = validSlides(stage, r.json);
+  trail.push(ev(stage === 'revise' ? 'check' : 'write', 'check', `Fixed the slides’ layout (${first.error.issues.length} field${first.error.issues.length > 1 ? 's' : ''}) without changing the wording.`));
+  return { slides, usage: r.usage };
+}
+
+async function write(b: Brief, l: Ledger): Promise<StageResult> {
+  const trail: TrailEvent[] = [];
+  const r = await callClaude({
+    model: OPUS, system: P.WRITE_SYSTEM, schema: null, maxTokens: 16000, think: true, effort: 'medium', timeoutMs: 230_000,
     content: [textBlock(writeContext(b, l))],
   });
-  const slides = validSlides('write', r.json);
-  return { output: { stage: 'write', slides }, trail: [ev('write', 'note', `Drafted six slides: “${slides.cover.headline.replace(/\[\^\d+\]/g, '')}”.`)], usage: r.usage };
+  if (r.stop === 'max_tokens') throw new StageFail('Claude ran out of room writing the slides. Try this step again.');
+  const { slides, usage } = await slidesOrRepair('write', r.json, trail);
+  trail.unshift(ev('write', 'note', `Drafted six slides: “${slides.cover.headline.replace(/\[\^\d+\]/g, '')}”.`));
+  return { output: { stage: 'write', slides }, trail, usage: usage ? addUsage(r.usage, usage) : r.usage };
 }
 
 /** A stand-in pitch, so the code checks can run on draft slides. */
@@ -393,6 +419,7 @@ function codeProblems(slides: SlidesShape, l: Ledger): string[] {
 }
 
 async function check(b: Brief, l: Ledger, draft: unknown): Promise<StageResult> {
+  const started = Date.now();
   const trail: TrailEvent[] = [];
   const slides = validSlides('check', draft);
   const r = await callClaude({
@@ -411,7 +438,7 @@ async function check(b: Brief, l: Ledger, draft: unknown): Promise<StageResult> 
 
   const problems = [...out.issues.map(i => `${i.slide}: ${i.problem} Fix: ${i.fix}`), ...auto].slice(0, 30);
   const rv = await callClaude({
-    model: OPUS, system: P.REVISE_SYSTEM, schema: P.REVISE_SCHEMA, maxTokens: 14000, effort: 'low', timeoutMs: 200_000,
+    model: OPUS, system: P.REVISE_SYSTEM, schema: null, maxTokens: 14000, effort: 'low', timeoutMs: 170_000,
     content: [textBlock(`${writeContext(b, l)}\n\nThe pitch:\n${JSON.stringify(slides)}\n\nProblems to fix:\n${problems.map(p => `- ${p}`).join('\n')}`)],
   });
   usage = addUsage(usage, rv.usage);
@@ -421,7 +448,13 @@ async function check(b: Brief, l: Ledger, draft: unknown): Promise<StageResult> 
     return { output: { stage: 'check', slides, flags: problems.map(p => p.slice(0, 300)) }, trail, usage };
   }
   let final: SlidesShape;
-  try { final = validSlides('revise', revised.data.slides); } catch {
+  try {
+    // Check + Revise + Repair must fit in Vercel's 300 s; skip the repair pass if time is short.
+    const fixed = await slidesOrRepair('revise', revised.data.slides, trail, Date.now() - started < 150_000);
+    final = fixed.slides;
+    if (fixed.usage) usage = addUsage(usage, fixed.usage);
+  } catch {
+    trail.push(ev('check', 'check', 'The revision came back unusable; showing the draft with its problems flagged.'));
     return { output: { stage: 'check', slides, flags: problems.map(p => p.slice(0, 300)) }, trail, usage };
   }
   const left = codeProblems(final, l);

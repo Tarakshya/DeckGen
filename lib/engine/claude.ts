@@ -13,7 +13,8 @@ export interface CallOpts {
   system: string;
   content: Anthropic.ContentBlockParam[];
   tools?: Anthropic.Messages.ToolUnion[];
-  schema: Record<string, unknown>;
+  /** A JSON schema the answer must follow (structured outputs). Null for shapes too big for it, such as the six slides; those are checked in code instead. */
+  schema: Record<string, unknown> | null;
   maxTokens: number;
   think?: boolean;
   effort?: 'low' | 'medium' | 'high';
@@ -73,7 +74,7 @@ export async function callClaude(o: CallOpts): Promise<CallResult> {
       system: [{ type: 'text', text: o.system, cache_control: { type: 'ephemeral' } }],
       tools: o.tools,
       ...(o.think ? { thinking: { type: 'adaptive' as const } } : {}),
-      output_config: { format: { type: 'json_schema', schema: o.schema }, ...(o.effort ? { effort: o.effort } : {}) },
+      output_config: { ...(o.schema ? { format: { type: 'json_schema' as const, schema: o.schema } } : {}), ...(o.effort ? { effort: o.effort } : {}) },
       messages,
     });
     cost += costOf(o.model, msg.usage);

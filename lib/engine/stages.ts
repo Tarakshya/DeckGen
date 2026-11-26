@@ -213,7 +213,7 @@ async function hypothesize(b: Brief, l: Ledger): Promise<StageResult> {
 async function test(b: Brief, l: Ledger): Promise<StageResult> {
   const trail: TrailEvent[] = [];
   const r = await callClaude({
-    model: OPUS, system: P.TEST_SYSTEM, schema: P.TEST_SCHEMA, maxTokens: 16000, think: true, effort: 'high', rounds: 6,
+    model: OPUS, system: P.TEST_SYSTEM, schema: P.testSchema(l.candidates.map(c => c.id)), maxTokens: 16000, think: true, effort: 'high', rounds: 6,
     tools: [
       { type: 'web_search_20260318', name: 'web_search', max_uses: 10 },
       { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 4, max_content_tokens: 10000 },
@@ -226,12 +226,17 @@ async function test(b: Brief, l: Ledger): Promise<StageResult> {
     facts: z.array(FactIn), sources: z.array(SourceIn),
   }), r);
   searchTrail('test', r, trail);
-  const ids = new Set(l.candidates.map(c => c.id));
-  const { h1, h2 } = out.chain;
-  if (!ids.has(h1) || !ids.has(h2) || h1 === h2) throw new StageFail('The test step didn’t settle on two hypotheses. Try it again.');
+  const pick = pickChain(l.candidates.map(c => c.id), out.chain, out.verdicts);
+  if (!pick) {
+    console.error(JSON.stringify({ event: 'test_no_chain', chain: out.chain, verdicts: out.verdicts.map(v => `${v.id}:${v.verdict}`), stop: r.stop }));
+    throw new StageFail('The test step didn’t settle on two hypotheses. Try it again.');
+  }
+  const { h1, h2 } = pick;
+  if (pick.repaired) trail.push(ev('test', 'check', `Read the chosen pair as ${h1} → ${h2} from Claude’s answer.`));
   // The chain decides what is kept; every other candidate is dropped, whatever the verdict said.
+  const ids = l.candidates.map(c => c.id);
   const verdicts = l.candidates.map(c => {
-    const v = out.verdicts.find(x => x.id === c.id);
+    const v = out.verdicts.find(x => letterOf(x.id, ids) === c.id);
     const kept = c.id === h1 || c.id === h2;
     return {
       id: c.id, verdict: kept ? 'kept' as const : 'dropped' as const, confidence: v?.confidence ?? 'low' as const,
@@ -245,6 +250,29 @@ async function test(b: Brief, l: Ledger): Promise<StageResult> {
     trail.push(ev('test', 'note', `${v.verdict === 'kept' ? 'Kept' : 'Dropped'} ${c.id}. ${c.title}: ${v.reason}`));
   }
   return { output: { stage: 'test', verdicts, chain: { h1, h2, why: out.chain.why.slice(0, 600) }, found }, trail, usage: r.usage };
+}
+
+/** "C", "c", "C.", "Candidate C", "C: Overwork…" → "C" (only if it is one of the candidates). */
+export function letterOf(raw: string, ids: string[]): string | null {
+  const t = raw.trim();
+  if (ids.includes(t)) return t;
+  const m = /^(?:candidate|hypothesis)?\s*\(?([A-Za-z])\b/i.exec(t);
+  const up = m?.[1].toUpperCase() ?? null;
+  return up && ids.includes(up) ? up : null;
+}
+
+/**
+ * The two hypotheses the Test stage chose: the mechanism (h1) and its price (h2). Accepts small
+ * slips in how the letters are written; if the chain itself is unusable but exactly two candidates
+ * were marked kept, uses those, in the order given.
+ */
+export function pickChain(ids: string[], chain: { h1: string; h2: string }, verdicts: { id: string; verdict: string }[]): { h1: string; h2: string; repaired: boolean } | null {
+  const h1 = letterOf(chain.h1, ids);
+  const h2 = letterOf(chain.h2, ids);
+  if (h1 && h2 && h1 !== h2) return { h1, h2, repaired: h1 !== chain.h1 || h2 !== chain.h2 };
+  const kept = [...new Set(verdicts.filter(v => v.verdict === 'kept').map(v => letterOf(v.id, ids)).filter((x): x is string => !!x))];
+  if (kept.length === 2) return { h1: kept[0], h2: kept[1], repaired: true };
+  return null;
 }
 
 /** Format a re-run result the way Claude formatted its own (currency, %, M/B, decimals). */
@@ -341,7 +369,7 @@ function validSlides(stage: string, raw: unknown): SlidesShape {
 
 async function write(b: Brief, l: Ledger): Promise<StageResult> {
   const r = await callClaude({
-    model: OPUS, system: P.WRITE_SYSTEM, schema: P.SLIDES_SCHEMA, maxTokens: 24000, think: true, effort: 'high', timeoutMs: 270_000,
+    model: OPUS, system: P.WRITE_SYSTEM, schema: P.SLIDES_SCHEMA, maxTokens: 16000, think: true, effort: 'medium', timeoutMs: 270_000,
     content: [textBlock(writeContext(b, l))],
   });
   const slides = validSlides('write', r.json);
@@ -383,7 +411,7 @@ async function check(b: Brief, l: Ledger, draft: unknown): Promise<StageResult> 
 
   const problems = [...out.issues.map(i => `${i.slide}: ${i.problem} Fix: ${i.fix}`), ...auto].slice(0, 30);
   const rv = await callClaude({
-    model: OPUS, system: P.REVISE_SYSTEM, schema: P.REVISE_SCHEMA, maxTokens: 24000, effort: 'medium', timeoutMs: 200_000,
+    model: OPUS, system: P.REVISE_SYSTEM, schema: P.REVISE_SCHEMA, maxTokens: 14000, effort: 'low', timeoutMs: 200_000,
     content: [textBlock(`${writeContext(b, l)}\n\nThe pitch:\n${JSON.stringify(slides)}\n\nProblems to fix:\n${problems.map(p => `- ${p}`).join('\n')}`)],
   });
   usage = addUsage(usage, rv.usage);

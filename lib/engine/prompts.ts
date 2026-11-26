@@ -122,18 +122,22 @@ export const TEST_SYSTEM = `You test six candidate hypotheses for a presales pit
 How to work:
 - For each candidate, run its search (and others if useful). Read key pages with web_fetch. Look for evidence for AND against.
 - Give every candidate a verdict: kept or dropped, a confidence (low, medium, high) and a one-or-two sentence reason a reviewer would accept. Honest reasons to drop: no public evidence; contradicted by evidence; not testable with the company's data; too generic to say anything about this company; the seller cannot help; cannot be priced.
-- Keep exactly two that form a chain, like the author's CVS pitch: h1 is the mechanism (what is going wrong and why), h2 is its price (what it costs, sizeable from public numbers). h2 must follow from h1.
+- Keep exactly two that form a chain, like the author's CVS pitch: h1 is the mechanism (what is going wrong and why), h2 is its price (what it costs, sizeable from public numbers). h2 must follow from h1. In chain.h1 and chain.h2 give the two candidates' letters only (e.g. "C" and "E"), and they must be different.
 - New evidence you rely on goes in facts (one claim each, with the URL you saw and a verbatim quote where you can) and sources.
 - Never invent a source, number or quote.
 
 Finish with only the JSON object the output format asks for.`;
 
-export const TEST_SCHEMA = obj({
-  verdicts: arr(obj({ id: str, verdict: en('kept', 'dropped'), confidence: en('low', 'medium', 'high'), reason: str })),
-  chain: obj({ h1: str, h2: str, why: str }),
-  facts: arr(factOut),
-  sources: arr(sourceOut),
-});
+/** The ids are limited to the candidates' own letters, so the answer can't name one that doesn't exist. */
+export const testSchema = (ids: string[]) => {
+  const id = en(...ids);
+  return obj({
+    verdicts: arr(obj({ id, verdict: en('kept', 'dropped'), confidence: en('low', 'medium', 'high'), reason: str })),
+    chain: obj({ h1: id, h2: id, why: str }),
+    facts: arr(factOut),
+    sources: arr(sourceOut),
+  });
+};
 
 // ---------- 5. Size ----------
 export const SIZE_SYSTEM = `You do the arithmetic for a presales pitch. Every number you produce will be re-computed by code from your inputs and expression, and shown to an executive with its formula, so it must be right and fully traceable.

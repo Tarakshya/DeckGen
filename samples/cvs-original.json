@@ -1,0 +1,173 @@
+{
+  "format": "thesis.pitch/1",
+  "id": "lyzr-cvs-compensation-original",
+  "createdAt": "2026-10-26T06:51:00.000Z",
+  "origin": "by-hand",
+  "seller": { "name": "Lyzr", "url": "https://www.lyzr.ai" },
+  "target": { "name": "CVS Health" },
+  "func": "Compensation",
+  "slides": {
+    "cover": {
+      "kicker": "LYZR × CVS HEALTH · COMPENSATION",
+      "headline": "CVS’s busiest pharmacies may be quietly losing people, and money",
+      "subhead": "Two hypotheses from public data, and a simple way to check them",
+      "buyer": "For: Heidi Capozzi, EVP and Chief People Officer, CVS Health[^1]",
+      "prepared": "Prepared by Tarakshya Mehrish · October 2026",
+      "footnotes": [
+        { "n": 1, "text": "CVS Form 10-K FY2025, Information about our Executive Officers [S1]. Numbers in square brackets refer to the Sources slide." }
+      ],
+      "note": "The whole pitch is one chain. More work lands on each pharmacy; overworked people leave; every leaver costs money to replace. Hypothesis 1 is the middle link; hypothesis 2 is the last."
+    },
+    "today": {
+      "kicker": "WHERE CVS IS TODAY",
+      "headline": "CVS’s pharmacies are filling more prescriptions, from fewer stores",
+      "tiles": [
+        { "value": "300,000+[^1]", "label": "colleagues, about 73% full-time" },
+        { "value": "+7.0%[^2]", "label": "same-store prescriptions, Q2 2026 vs. Q2 2025" },
+        { "value": "243[^3]", "label": "stores closed in 2025 (87 opened)" },
+        { "value": "$10.6B[^4]", "label": "cash from operations in 2025: CVS can afford to act" }
+      ],
+      "question": "The question: is that extra work driving people out, and what does it cost?",
+      "chain": [
+        { "label": "More work per store", "sub": "Prescriptions per store rising" },
+        { "label": "More people leave", "sub": "Hypothesis 1" },
+        { "label": "More hiring cost", "sub": "Hypothesis 2" }
+      ],
+      "footnotes": [
+        { "n": 1, "text": "CVS 10-K FY2025, Human Capital [S1]." },
+        { "n": 2, "text": "Same-store prescription volume, CVS Q2 2026 earnings release [S2]." },
+        { "n": 3, "text": "CVS 10-K FY2025, Community Location Development [S1]." },
+        { "n": 4, "text": "Net cash provided by operating activities, $10,639M, CVS Q4 2025 earnings release [S3]. Payroll isn’t disclosed separately, so cash flow is a sign of ability to pay." }
+      ],
+      "note": "CVS doesn’t report payroll; it sits inside operating expenses. Cash from operations is the closest public sign that CVS could invest in pay if it found a reason to."
+    },
+    "h1": {
+      "kicker": "HYPOTHESIS 1 · OVERWORK DRIVES PEOPLE OUT",
+      "headline": "CVS’s busiest pharmacies are likely losing more staff than its quieter ones",
+      "points": [
+        { "lead": "More work per store.", "text": "About 7.3% more prescriptions per CVS location in 2025[^1]. Most stores that took over Rite Aid’s prescription files are within three miles of a former Rite Aid[^2], so a few stores absorb most of it." },
+        { "lead": "Staff are feeling it.", "text": "Union pharmacy staff at six CVS stores voted 90–100% to authorize a strike in Aug 2026, citing staffing[^3]." },
+        { "lead": "Across the industry, overwork and leaving go together.", "text": "Nearly 80% of chain pharmacists call the technician shortage severe, and large-chain pharmacists are more likely to plan to leave their job than independents[^4]. A national study of chain pharmacists links wanting to quit to heavier workload and pressure to hit metrics[^5]." }
+      ],
+      "test": {
+        "data": ["Prescriptions per pharmacy staff hour, by store", "Exit rate in the same stores"],
+        "question": "Do the busiest stores lose more people?",
+        "kill": "If not, the hypothesis is wrong and we drop it."
+      },
+      "footnotes": [
+        { "n": 1, "text": "(1,808.8M ÷ 9,000 stores) ÷ (1,715.5M ÷ 9,156) − 1 = 7.3%; start-2025 stores = 9,000 + 243 − 87 [S1, S3] [C1]." },
+        { "n": 2, "text": "CVS press release, 15 Oct 2025 [S4]." },
+        { "n": 3, "text": "Healthcare Dive, 10 Aug 2026 [S5]." },
+        { "n": 4, "text": "2022 National Pharmacist Workforce Study, AACP [S6]; self-reported, 5.3% response rate." },
+        { "n": 5, "text": "Nadi et al., J Am Pharm Assoc 2025 [S7]; a survey association, not proof of cause." }
+      ],
+      "note": "Industry data shows overwork and intention to leave go together. CVS’s own data would show whether that holds store by store. The strike vote is a signal; CVS says the union covers under 1% of ~90,000 pharmacy staff."
+    },
+    "h2": {
+      "kicker": "HYPOTHESIS 2 · EVERY EXIT HAS A PRICE",
+      "headline": "Each pharmacy employee who leaves costs CVS $7,800 to $27,900 to replace",
+      "points": [
+        { "lead": "Replacing someone isn’t free.", "text": "Recruiting, training and lost productivity typically cost about 20% of a year’s pay for jobs under $50,000[^1]." },
+        { "lead": "Per technician:", "text": "20% × $39,240 median pay[^2] = $7,848." },
+        { "lead": "Per pharmacist:", "text": "21% × $132,940 median pay[^2] = $27,917." },
+        { "lead": "Why it’s hidden:", "text": "CVS doesn’t report turnover or its cost; it is spread across hiring, training and overtime." }
+      ],
+      "scenario": {
+        "caption": "If turnover among ~90,000 pharmacy staff[^3] fell by…",
+        "columns": ["Turnover cut", "Fewer exits a year", "Saving a year"],
+        "rows": [["1 point", "900", "$7.1M"], ["2 points", "1,800", "$14.1M"], ["3 points", "2,700", "$21.2M"]],
+        "caveat": "A scenario, not a forecast. It prices every exit at technician pay, so it’s on the low side."
+      },
+      "test": "Test with CVS data: actual pharmacy turnover rate, and what CVS spends to hire and train each replacement.",
+      "footnotes": [
+        { "n": 1, "text": "Center for American Progress, 2012: median 20% of pay across 22 case studies of jobs under $50K; 21% across 27 case studies of all jobs except executives and physicians [S10]." },
+        { "n": 2, "text": "BLS, May 2025 median pay in pharmacies and drug retailers [S8, S9] [C2] [C3]." },
+        { "n": 3, "text": "CVS statement to Healthcare Dive [S5]. Saving = 90,000 × turnover cut × $7,848; e.g. 900 × $7,848 = $7.06M [C4]." }
+      ],
+      "note": "The 2012 study gives a share of pay, so it scales with today’s wages; the wage figures are from May 2025. CVS’s real turnover rate isn’t public, which is why this is shown as a range."
+    },
+    "solution": {
+      "kicker": "THE SOLUTION",
+      "headline": "“Pay Watch”: an AI agent that spots overloaded stores before people quit",
+      "agent": "Pay Watch",
+      "steps": [
+        { "name": "Watches", "text": "Every week: prescriptions per staff hour, overtime, pay and exits, store by store" },
+        { "name": "Flags", "text": "Stores where workload is climbing and people are starting to leave, with the numbers behind each flag" },
+        { "name": "Recommends", "text": "A targeted fix (retention pay or extra staff hours) and its cost vs. the cost of losing people. A person approves" }
+      ],
+      "points": [
+        { "lead": "Why it’s a compensation tool:", "text": "instead of raising pay everywhere, CVS spends retention money only where overload is pushing people out." },
+        { "lead": "The business case:", "text": "each 1-point cut in pharmacy turnover is worth about $7.1M a year (Hypothesis 2)[^1]. A fix pays for itself if it costs less than the exits it prevents." },
+        { "lead": "People decide:", "text": "nothing changes pay automatically; data stays in CVS’s systems." },
+        { "lead": "The ask:", "text": "a 90-day pilot in one region, with de-identified workload, pay and exit data and a named approver at CVS." }
+      ],
+      "footnotes": [
+        { "n": 1, "text": "Saving figure from slide 4: 90,000 pharmacy staff × 1% × $7,848 per exit = $7.06M a year [S5, S8, S10] [C4]. A scenario; CVS’s turnover data would size it." }
+      ],
+      "note": "Prescriptions are in the solution because, for a pharmacy team, prescriptions filled per staff hour is the simplest measure of how hard people are working. When that climbs in a store and exits start rising, the agent flags it."
+    },
+    "sourcesLine": "Sources (all opened 22–26 October 2026)",
+    "sourcesNote": "Every figure in the pitch traces to one of these, or to a calculation shown in its footnote."
+  },
+  "sources": [
+    { "id": "S1", "title": "CVS Health Form 10-K FY2025", "publisher": "SEC", "date": "FY2025", "url": "https://www.sec.gov/Archives/edgar/data/64803/000006480326000010/cvs-20251231.htm", "quote": null },
+    { "id": "S2", "title": "CVS Q2 2026 earnings release, 8-K Ex. 99.1", "publisher": "SEC", "date": "Q2 2026", "url": "https://www.sec.gov/Archives/edgar/data/0000064803/000006480326000097/cvs_ex99x1q2-26.htm", "quote": null },
+    { "id": "S3", "title": "CVS Q4 and full-year 2025 earnings release", "publisher": "CVS Health", "date": "2026", "url": "https://www.cvshealth.com/content/dam/enterprise/cvs-enterprise/pdfs/2026/Q4-2025-EarningsRelease.pdf", "quote": null },
+    { "id": "S4", "title": "CVS Pharmacy completes acquisition of Rite Aid assets nationwide", "publisher": "CVS Health", "date": "15 Oct 2025", "url": "https://www.cvshealth.com/news/retail/cvs-pharmacy-completes-acquisition-of-rite-aid-assets-nationwide.html", "quote": null },
+    { "id": "S5", "title": "CVS pharmacists approve strike sanction over staffing and burnout", "publisher": "Healthcare Dive", "date": "10 Aug 2026", "url": "https://www.healthcaredive.com/news/cvs-pharmacists-approve-strike-sanction-staffing-burnout/827403/", "quote": null },
+    { "id": "S6", "title": "2022 National Pharmacist Workforce Study, executive summary", "publisher": "AACP", "date": "2022", "url": "https://www.aacp.org/sites/default/files/2025-06/2022-npws-executive-summary-new.pdf", "quote": null },
+    { "id": "S7", "title": "Nadi et al., J Am Pharm Assoc 2025;65(5):102819", "publisher": "University of Iowa", "date": "2025", "url": "https://iro.uiowa.edu/esploro/outputs/abstract/1363-Are-Chain-Pharmacy-Work-System/9984969112402771", "quote": null },
+    { "id": "S8", "title": "Occupational Outlook Handbook: Pharmacy Technicians", "publisher": "U.S. Bureau of Labor Statistics", "date": "May 2025 pay", "url": "https://www.bls.gov/ooh/healthcare/pharmacy-technicians.htm", "quote": null },
+    { "id": "S9", "title": "Occupational Outlook Handbook: Pharmacists", "publisher": "U.S. Bureau of Labor Statistics", "date": "May 2025 pay", "url": "https://www.bls.gov/ooh/healthcare/pharmacists.htm", "quote": null },
+    { "id": "S10", "title": "There Are Significant Business Costs to Replacing Employees", "publisher": "Center for American Progress", "date": "Nov 2012", "url": "https://www.americanprogress.org/article/there-are-significant-business-costs-to-replacing-employees/", "quote": null }
+  ],
+  "calcs": [
+    {
+      "id": "C1", "label": "Prescriptions per store, 2025 vs. 2024",
+      "formula": "(1,808.8M ÷ 9,000) ÷ (1,715.5M ÷ 9,156) − 1 = 7.3%",
+      "inputs": [
+        { "name": "Prescriptions filled, 2025", "value": "1,808.8M", "source": "S3" },
+        { "name": "Prescriptions filled, 2024", "value": "1,715.5M", "source": "S3" },
+        { "name": "Stores, end of 2025", "value": "9,000", "source": "S1" },
+        { "name": "Stores, start of 2025 (9,000 + 243 − 87)", "value": "9,156", "source": "S1" }
+      ],
+      "result": "+7.3%", "code": null
+    },
+    {
+      "id": "C2", "label": "Cost to replace one pharmacy technician",
+      "formula": "20% × $39,240 = $7,848",
+      "inputs": [
+        { "name": "Replacement cost, jobs under $50K", "value": "20% of annual pay", "source": "S10" },
+        { "name": "Median technician pay, May 2025", "value": "$39,240", "source": "S8" }
+      ],
+      "result": "$7,848", "code": null
+    },
+    {
+      "id": "C3", "label": "Cost to replace one pharmacist",
+      "formula": "21% × $132,940 = $27,917",
+      "inputs": [
+        { "name": "Replacement cost, all jobs except executives and physicians", "value": "21% of annual pay", "source": "S10" },
+        { "name": "Median pharmacist pay, May 2025", "value": "$132,940", "source": "S9" }
+      ],
+      "result": "$27,917", "code": null
+    },
+    {
+      "id": "C4", "label": "Saving per 1-point cut in pharmacy turnover",
+      "formula": "90,000 × 1% × $7,848 = $7.06M",
+      "inputs": [
+        { "name": "Pharmacy staff", "value": "~90,000", "source": "S5" },
+        { "name": "Cost per exit (technician)", "value": "$7,848", "source": "C2" }
+      ],
+      "result": "$7.06M a year", "code": null
+    }
+  ],
+  "hypotheses": [
+    { "id": "H1", "title": "Overwork drives people out", "mechanism": "Prescriptions per store rose as stores closed and Rite Aid files moved in; heavier workload raises intention to leave.", "verdict": "kept", "reason": "Volume per store is public; the strike vote and industry surveys support the link. CVS's store-level data can confirm or kill it.", "confidence": "medium" },
+    { "id": "H2", "title": "Every exit has a price", "mechanism": "Each leaver costs about a fifth of a year's pay to replace, so turnover in pharmacy is a hidden cost.", "verdict": "kept", "reason": "Replacement-cost research and BLS pay give a defensible range without CVS data.", "confidence": "medium" }
+  ],
+  "trail": [
+    { "stage": "brief", "kind": "note", "text": "Made by hand by Tarakshya Mehrish in October 2026, as a presales case exercise for Lyzr. It is the reference the engine is judged against, so it has no machine trail.", "url": null }
+  ],
+  "flags": [],
+  "meta": { "costUsd": null, "seconds": null, "searches": null, "models": [] }
+}

@@ -10,7 +10,6 @@ export default function Home() {
       <section className="masthead">
         <h1 className="mast">Thesis<b>.</b></h1>
         <p className="mast-sub">A presales pitch engine</p>
-        <p className="mast-line">A company and a seller in. A six-slide executive pitch out, with a source behind every number.</p>
         <HowItWorks />
       </section>
 

@@ -267,8 +267,7 @@ table.scn td:last-child { font-family: var(--serif); font-weight: 600; font-size
 .mast { font-family: var(--serif); font-weight: 600; font-size: clamp(76px, 19vw, 144px); line-height: .92; letter-spacing: -.02em; margin: 0; }
 .mast b { color: var(--amber); font-weight: 600; }
 .mast-sub { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: clamp(24px, 4.6vw, 34px); line-height: 1.15; color: var(--amber-ink); margin: 10px 0 0; }
-.mast-line { font-size: clamp(15.5px, 2.2vw, 17px); color: var(--ink-2); max-width: 470px; margin: 16px auto 0; line-height: 1.5; }
-.how-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 18px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+.how-link { display: inline-flex; align-items: center; margin-top: 14px; min-height: 44px; padding: 0 14px; border-radius: 999px;
   font-size: 13.5px; color: var(--muted); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
 .how-link:hover { color: var(--ink); text-decoration-color: var(--ink-2); }
 .how-sheet { text-align: left; }

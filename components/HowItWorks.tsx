@@ -35,7 +35,6 @@ export function HowItWorks() {
   return (
     <>
       <button ref={link} type="button" className="how-link" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M10 9v5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><circle cx="10" cy="6.2" r="1" fill="currentColor" /></svg>
         How it works
       </button>
       {open ? (

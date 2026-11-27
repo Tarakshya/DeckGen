@@ -77,9 +77,6 @@ a { color: inherit; }
 .card .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-top: auto; padding-top: 8px; border-top: 1px solid var(--rule); }
 .tag { display: inline-flex; align-self: flex-start; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--amber-line); color: var(--amber-ink); background: var(--amber-soft); }
 .tag.quiet { border-color: var(--rule-2); color: var(--muted); background: transparent; }
-.how { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 8px 0 48px; }
-.how div { border-top: 2px solid var(--ink); padding-top: 10px; font-size: 15px; color: var(--ink-2); }
-.how b { display: block; font-family: var(--serif); font-weight: 600; font-size: 20px; color: var(--ink); margin-bottom: 4px; }
 .empty { padding: 18px; border: 1px dashed var(--rule-2); border-radius: 14px; color: var(--muted); font-size: 15px; }
 .foot { border-top: 1px solid var(--rule); padding: 18px 0 calc(28px + var(--safe-bottom)); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; }
 
@@ -264,3 +261,21 @@ table.scn td:last-child { font-family: var(--serif); font-weight: 600; font-size
 .files .ftype { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--amber-ink); border: 1px solid var(--amber-line); border-radius: 6px; padding: 2px 6px; }
 .files .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .files .close { font-size: 13px; color: var(--muted); min-height: 32px; padding: 0 4px; }
+
+/* ---------- Home masthead: the name is the biggest thing on the page, centred ---------- */
+.masthead { text-align: center; padding: clamp(44px, 9vw, 88px) 0 clamp(28px, 5vw, 44px); display: flex; flex-direction: column; align-items: center; }
+.mast { font-family: var(--serif); font-weight: 600; font-size: clamp(76px, 19vw, 144px); line-height: .92; letter-spacing: -.02em; margin: 0; }
+.mast b { color: var(--amber); font-weight: 600; }
+.mast-sub { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: clamp(24px, 4.6vw, 34px); line-height: 1.15; color: var(--amber-ink); margin: 10px 0 0; }
+.mast-line { font-size: clamp(15.5px, 2.2vw, 17px); color: var(--ink-2); max-width: 470px; margin: 16px auto 0; line-height: 1.5; }
+.how-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 18px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  font-size: 13.5px; color: var(--muted); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.how-link:hover { color: var(--ink); text-decoration-color: var(--ink-2); }
+.how-sheet { text-align: left; }
+.how-sheet .how-lead { font-size: 15px; color: var(--ink-2); margin: 0 0 16px; }
+.how-sheet .how-lead b { color: var(--ink); font-weight: 500; }
+.how-sheet .tips { list-style: none; margin: 0 0 16px; padding: 0; counter-reset: tip; display: grid; gap: 14px; }
+.how-sheet .tips li { counter-increment: tip; position: relative; padding-left: 30px; font-size: 14.5px; color: var(--ink-2); line-height: 1.45; }
+.how-sheet .tips li::before { content: counter(tip); position: absolute; left: 0; top: -3px; font-family: var(--serif); font-size: 21px; font-weight: 600; color: var(--amber); }
+.how-sheet .tips b { color: var(--ink); font-weight: 500; }
+.how-sheet .sheet-tip { font-size: 13.5px; color: var(--muted); margin: 0; padding-top: 12px; border-top: 1px solid var(--rule); }

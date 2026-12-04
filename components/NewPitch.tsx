@@ -67,7 +67,7 @@ function Files({ files, setFiles }: { files: Upload[]; setFiles: (f: Upload[]) =
   return (
     <div className="field">
       <label htmlFor="up">Your own material <span className="muted">(optional)</span></label>
-      <small>PDFs, or screenshots and photos of charts and tables, up to {MAX_UPLOADS} files, 3 MB each. Thesis reads each one and cites it as material you provided. Files are sent to Claude to be read, and are not stored.</small>
+      <small>PDFs, or screenshots and photos of charts and tables, up to {MAX_UPLOADS} files, 3 MB each. Thesis reads each one and cites it as material you provided. Files are read for this pitch only, and are not stored.</small>
       {files.length ? (
         <ul className="files">
           {files.map((f, i) => (

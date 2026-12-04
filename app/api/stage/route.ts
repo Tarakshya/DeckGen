@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     console.error(JSON.stringify({ event: 'stage_error', stage: body.stage, ms: Date.now() - started, message: String(err) }));
     if (err instanceof StageFail) return fail(502, err.message, err.retry);
     if (err instanceof Anthropic.APIConnectionTimeoutError) return fail(504, 'This step took too long. Try it again.', true);
-    if (err instanceof Anthropic.RateLimitError) return fail(429, 'Claude is busy right now. Wait a minute and try this step again.', true);
+    if (err instanceof Anthropic.RateLimitError) return fail(429, 'Thesis is busy right now. Wait a minute and try this step again.', true);
     if (err instanceof Anthropic.APIError && err.status === 400 && /credit|billing|spend/i.test(err.message)) return fail(402, 'The API key has hit its spend limit. Raise it in the Anthropic console, then try again.');
     return fail(502, 'This step didn’t work. Try it again.', true);
   }

@@ -62,7 +62,7 @@ export function PitchView({ pitch }: { pitch: Pitch }) {
           <button role="tab" aria-selected={tab === 'trail'} onClick={() => setTab('trail')}>Trail</button>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn" onClick={json} title="The pitch as a file you can keep or send to Claude">.json</button>
+          <button className="btn" onClick={json} title="The pitch as a file you can keep or share">.json</button>
           <button className="btn primary" onClick={pptx} disabled={busy}>{busy ? 'Making…' : 'PowerPoint'}</button>
         </div>
       </div>

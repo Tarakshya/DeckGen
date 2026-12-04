@@ -77,7 +77,7 @@ function keepSeen(stage: Stage, r: CallResult, raw: { sources: Found['sources'];
     if (!sources.has(u)) sources.set(u, { url: u, title: r.seen.get(u)!.title || u, publisher: new URL(u).hostname.replace(/^www\./, ''), date: r.seen.get(u)!.date });
     facts.push({ text: f.text, url: u, quote: f.quote, verified: quoteFound(r.fetched.get(u), f.quote) });
   }
-  if (unseen) trail.push(ev(stage, 'check', `Set aside ${unseen} fact${unseen > 1 ? 's' : ''} citing a page Claude never opened.`));
+  if (unseen) trail.push(ev(stage, 'check', `Set aside ${unseen} fact${unseen > 1 ? 's' : ''} citing a page Thesis never opened.`));
   return { sources: [...sources.values()], facts };
 }
 
@@ -89,7 +89,7 @@ function needJson<T>(stage: string, schema: z.ZodType<T>, r: CallResult): T {
   const parsed = schema.safeParse(r.json);
   if (!parsed.success) {
     console.error(JSON.stringify({ event: 'stage_bad_json', stage, stop: r.stop, issues: parsed.error.issues.slice(0, 5) }));
-    throw new StageFail(r.stop === 'max_tokens' ? 'Claude ran out of room on this step. Try it again.' : 'Claude’s answer for this step didn’t come back in the right shape. Try it again.');
+    throw new StageFail(r.stop === 'max_tokens' ? 'Thesis ran out of room on this step. Try it again.' : 'Thesis’s answer for this step didn’t come back in the right shape. Try it again.');
   }
   return parsed.data;
 }
@@ -178,8 +178,8 @@ async function scout(b: Brief, l: Ledger): Promise<StageResult> {
   }
   for (const s of found.sources) trail.push(ev('scout', 'source', `${s.title} · ${s.publisher}`, s.url));
   const verified = found.facts.filter(f => f.verified).length;
-  trail.push(ev('scout', 'note', `${found.facts.length} facts kept; ${verified} matched word for word on a page Claude read in full.`));
-  if (!buyerUrl) trail.push(ev('scout', 'check', `Buyer “${out.buyer.name}” could not be tied to a page Claude opened; the pitch addresses the role instead of the name.`));
+  trail.push(ev('scout', 'note', `${found.facts.length} facts kept; ${verified} matched word for word on a page Thesis read in full.`));
+  if (!buyerUrl) trail.push(ev('scout', 'check', `Buyer “${out.buyer.name}” could not be tied to a page Thesis opened; the pitch addresses the role instead of the name.`));
   return {
     output: {
       stage: 'scout', func: (b.func ?? out.func).slice(0, 80),
@@ -232,7 +232,7 @@ async function test(b: Brief, l: Ledger): Promise<StageResult> {
     throw new StageFail('The test step didn’t settle on two hypotheses. Try it again.');
   }
   const { h1, h2 } = pick;
-  if (pick.repaired) trail.push(ev('test', 'check', `Read the chosen pair as ${h1} → ${h2} from Claude’s answer.`));
+  if (pick.repaired) trail.push(ev('test', 'check', `Read the chosen pair as ${h1} → ${h2} from the drafted answer.`));
   // The chain decides what is kept; every other candidate is dropped, whatever the verdict said.
   const ids = l.candidates.map(c => c.id);
   const verdicts = l.candidates.map(c => {
@@ -320,7 +320,7 @@ async function size(b: Brief, l: Ledger): Promise<StageResult> {
     let result = c.result;
     if (!agrees(v, c.value)) {
       result = formatLike(v, c.result);
-      trail.push(ev('size', 'check', `${id}: Claude’s figure ${c.result} didn’t match the re-run; using ${result}.`));
+      trail.push(ev('size', 'check', `${id}: the drafted figure ${c.result} didn’t match the re-run; using ${result}.`));
     }
     // Inputs cite facts by F-number; the pitch cites the fact's source instead. C-numbers are
     // renumbered to the order kept here.
@@ -396,7 +396,7 @@ async function write(b: Brief, l: Ledger): Promise<StageResult> {
     model: OPUS, system: P.WRITE_SYSTEM, schema: null, maxTokens: 16000, think: true, effort: 'medium', timeoutMs: 230_000,
     content: [textBlock(writeContext(b, l))],
   });
-  if (r.stop === 'max_tokens') throw new StageFail('Claude ran out of room writing the slides. Try this step again.');
+  if (r.stop === 'max_tokens') throw new StageFail('Thesis ran out of room writing the slides. Try this step again.');
   const { slides, usage } = await slidesOrRepair('write', r.json, trail);
   trail.unshift(ev('write', 'note', `Drafted six slides: “${slides.cover.headline.replace(/\[\^\d+\]/g, '')}”.`));
   return { output: { stage: 'write', slides }, trail, usage: usage ? addUsage(r.usage, usage) : r.usage };

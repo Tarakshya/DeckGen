@@ -21,7 +21,7 @@ export default function Home() {
       <Yours />
 
       <footer className="foot" style={{ marginTop: 48 }}>
-        <span>Built by Tarakshya Mehrish with Claude · Portfolio product 2</span>
+        <span>Built by Tarakshya Mehrish · Portfolio product 2</span>
         <Link href="/new">New pitch (owner only)</Link>
       </footer>
     </main>
